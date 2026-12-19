@@ -103,7 +103,8 @@ class CalculationRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 class UserAuthRequest(BaseModel):
-    username: str
+    email: EmailStr
+    username: Optional[str] = None
     password: str
 
 
