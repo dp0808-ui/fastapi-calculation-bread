@@ -15,10 +15,9 @@ def register_and_login(page: Page) -> str:
     with page.expect_response(
         lambda r: r.url.endswith("/register") and r.request.method == "POST"
     ) as reg_info:
-        page.click('button[type="submit"]')
+        with page.expect_navigation(url="**/login", wait_until="load"):
+            page.click('button[type="submit"]')
     assert reg_info.value.status in (200, 201), f"Register failed: {reg_info.value.status}"
-
-    page.goto(f"{BASE_URL}/login")
     page.fill('input[name="email"], #email', email)
     page.fill('input[name="password"], #password', password)
     page.click('button[type="submit"]')
