@@ -1,220 +1,47 @@
-﻿<!DOCTYPE html>
+﻿<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <title>Calculations BREAD</title>
-  <style>
-    body { font-family: system-ui, sans-serif; max-width: 860px; margin: 2rem auto; padding: 0 1rem; }
-    .row { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem; }
-    input, select, button { padding: 0.5rem 0.75rem; }
-    table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
-    th, td { border: 1px solid #ddd; padding: 0.5rem; text-align: left; }
-    #status { margin: 0.75rem 0; font-weight: 600; }
-    .error { color: #b91c1c; }
-    .ok { color: #15803d; }
-    .panel { border: 1px solid #ccc; padding: 1rem; border-radius: 6px; margin-bottom: 1rem; }
-  </style>
-</head>
-<body>
-  <h1>Calculations Workspace</h1>
-  <div class="row">
-    <a href="/login">Login</a>
-    <button id="logout-btn" type="button">Logout</button>
-  </div>
-  <div id="status"></div>
+  <head>
+    <meta charset="utf-8" />
+    <title>Register</title>
+  </head>
+  <body>
+    <h1>Register</h1>
+    <form id="register-form" method="post" action="/users/register">
+      <label for="username">Username</label>
+      <input id="username" name="username" type="text" required />
 
-  <form id="add-form" class="panel">
-    <h2>Add Calculation</h2>
-    <div class="row">
-      <select id="add-op" aria-label="Operation">
-        <option value="add">add</option>
-        <option value="subtract">subtract</option>
-        <option value="multiply">multiply</option>
-        <option value="divide">divide</option>
-      </select>
-      <input id="add-operands" type="text" placeholder="e.g. 10, 5" required />
-      <button type="submit">Create</button>
-    </div>
-  </form>
+      <label for="email">Email</label>
+      <input id="email" name="email" type="email" required />
 
-  <form id="read-form" class="panel">
-    <h2>Read Calculation by ID</h2>
-    <div class="row">
-      <input id="read-id" type="number" min="1" placeholder="Calculation ID" required />
-      <button type="submit">Fetch Details</button>
-    </div>
-    <pre id="read-output"></pre>
-  </form>
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" required />
 
-  <form id="edit-form" class="panel" style="display:none;">
-    <h2>Edit Calculation #<span id="edit-id-label"></span></h2>
-    <input type="hidden" id="edit-id" />
-    <div class="row">
-      <select id="edit-op">
-        <option value="add">add</option>
-        <option value="subtract">subtract</option>
-        <option value="multiply">multiply</option>
-        <option value="divide">divide</option>
-      </select>
-      <input id="edit-operands" type="text" required />
-      <button type="submit">Save Changes</button>
-      <button id="cancel-edit" type="button">Cancel</button>
-    </div>
-  </form>
-
-  <h2>My Calculations</h2>
-  <button id="refresh-btn" type="button">Refresh List</button>
-  <table>
-    <thead>
-      <tr>
-        <th>ID</th>
-        <th>Operation</th>
-        <th>Operands</th>
-        <th>Result</th>
-        <th>Actions</th>
-      </tr>
-    </thead>
-    <tbody id="calc-tbody"></tbody>
-  </table>
-
-  <script>
-    const VALID_OPS = new Set(["add", "subtract", "multiply", "divide"]);
-    const statusEl = document.getElementById("status");
-    const tbody = document.getElementById("calc-tbody");
-
-    function getToken() { return localStorage.getItem("access_token"); }
-    function setStatus(msg, isError = false) {
-      statusEl.textContent = msg;
-      statusEl.className = isError ? "error" : "ok";
-    }
-
-    function parseOperands(raw) {
-      const parts = raw.split(",").map(s => s.trim()).filter(Boolean);
-      if (parts.length < 2) throw new Error("Enter at least two comma-separated numbers.");
-      const nums = parts.map(Number);
-      if (nums.some(n => Number.isNaN(n) || !Number.isFinite(n))) {
-        throw new Error("All operands must be valid finite numbers.");
-      }
-      return nums;
-    }
-
-    async function apiFetch(path, options = {}) {
-      const token = getToken();
-      const headers = { "Content-Type": "application/json", ...(options.headers || {}) };
-      if (token) headers["Authorization"] = `Bearer ${token}`;
-      const res = await fetch(path, { ...options, headers });
-      if (res.status === 204) return null;
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.detail || `Request failed (${res.status})`);
-      return data;
-    }
-
-    async function loadCalculations() {
-      try {
-        const rows = await apiFetch("/calculations");
-        tbody.innerHTML = "";
-        for (const row of rows) {
-          const tr = document.createElement("tr");
-          tr.innerHTML = `
-            <td>${row.id}</td>
-            <td>${row.operation}</td>
-            <td>${row.operands.join(", ")}</td>
-            <td>${row.result}</td>
-            <td>
-              <button type="button" onclick="startEdit(${row.id}, '${row.operation}', '${row.operands.join(", ")}')">Edit</button>
-              <button type="button" onclick="deleteCalc(${row.id})">Delete</button>
-            </td>
-          `;
-          tbody.appendChild(tr);
-        }
-      } catch (err) {
-        setStatus(err.message, true);
-      }
-    }
-
-    document.getElementById("add-form").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const operation = document.getElementById("add-op").value;
-      if (!VALID_OPS.has(operation)) return setStatus("Invalid operation.", true);
-      try {
-        const operands = parseOperands(document.getElementById("add-operands").value);
-        if (operation === "divide" && operands.slice(1).some(n => n === 0)) {
-          return setStatus("Cannot divide by zero.", true);
-        }
-        const created = await apiFetch("/calculations", {
+      <button type="submit">Register</button>
+    </form>
+    <p id="message" role="status"></p>
+    <script>
+      const form = document.getElementById("register-form");
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const msg = document.getElementById("message");
+        const payload = {
+          username: document.getElementById("username").value,
+          email: document.getElementById("email").value,
+          password: document.getElementById("password").value,
+        };
+        const res = await fetch("/users/register", {
           method: "POST",
-          body: JSON.stringify({ operation, operands })
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
         });
-        setStatus(`Created calculation #${created.id} (result: ${created.result}).`);
-        document.getElementById("add-operands").value = "";
-        await loadCalculations();
-      } catch (err) {
-        setStatus(err.message, true);
-      }
-    });
-
-    document.getElementById("read-form").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const id = Number(document.getElementById("read-id").value);
-      if (!Number.isInteger(id) || id <= 0) return setStatus("ID must be a positive integer.", true);
-      try {
-        const item = await apiFetch(`/calculations/${id}`);
-        document.getElementById("read-output").textContent = JSON.stringify(item, null, 2);
-        setStatus(`Loaded calculation #${id}.`);
-      } catch (err) {
-        document.getElementById("read-output").textContent = "";
-        setStatus(err.message, true);
-      }
-    });
-
-    window.startEdit = function(id, op, operandsText) {
-      document.getElementById("edit-id").value = id;
-      document.getElementById("edit-id-label").textContent = id;
-      document.getElementById("edit-op").value = op;
-      document.getElementById("edit-operands").value = operandsText;
-      document.getElementById("edit-form").style.display = "block";
-    };
-
-    document.getElementById("cancel-edit").addEventListener("click", () => {
-      document.getElementById("edit-form").style.display = "none";
-    });
-
-    document.getElementById("edit-form").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const id = Number(document.getElementById("edit-id").value);
-      const operation = document.getElementById("edit-op").value;
-      try {
-        const operands = parseOperands(document.getElementById("edit-operands").value);
-        const updated = await apiFetch(`/calculations/${id}`, {
-          method: "PUT",
-          body: JSON.stringify({ operation, operands })
-        });
-        document.getElementById("edit-form").style.display = "none";
-        setStatus(`Updated calculation #${updated.id} (result: ${updated.result}).`);
-        await loadCalculations();
-      } catch (err) {
-        setStatus(err.message, true);
-      }
-    });
-
-    window.deleteCalc = async function(id) {
-      try {
-        await apiFetch(`/calculations/${id}`, { method: "DELETE" });
-        setStatus(`Deleted calculation #${id}.`);
-        await loadCalculations();
-      } catch (err) {
-        setStatus(err.message, true);
-      }
-    };
-
-    document.getElementById("refresh-btn").addEventListener("click", loadCalculations);
-    document.getElementById("logout-btn").addEventListener("click", () => {
-      localStorage.removeItem("access_token");
-      window.location.href = "/login";
-    });
-
-    if (!getToken()) setStatus("No JWT token found. Please log in first.", true);
-    else loadCalculations();
-  </script>
-</body>
+        const data = await res.json().catch(() => ({}));
+        if (res.ok) {
+          msg.textContent = "Registered successfully";
+          window.location.href = "/login";
+        } else {
+          msg.textContent = data.detail || "Registration failed";
+        }
+      });
+    </script>
+  </body>
 </html>
