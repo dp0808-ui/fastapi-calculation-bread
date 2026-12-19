@@ -88,3 +88,13 @@ class CalculationResponse(BaseModel):
 
 class CalculationRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
+
+class UserAuthRequest(BaseModel):
+    username: str
+    password: str
+
+
+class TokenResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+
