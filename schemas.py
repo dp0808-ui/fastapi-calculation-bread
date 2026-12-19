@@ -77,7 +77,7 @@ class CalculationCreate(BaseModel):
     def type(self) -> CalculationType:
         reverse_map = {
             "add": CalculationType.ADD,
-            "subtract": CalculationType.SUBTRACT,
+            "subtract": getattr(CalculationType, "SUB", None) or CalculationType.SUBTRACT,
             "multiply": CalculationType.MULTIPLY,
             "divide": CalculationType.DIVIDE,
         }
