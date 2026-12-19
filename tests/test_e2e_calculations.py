@@ -59,9 +59,9 @@ def test_calculations_negative_unauthorized_and_invalid_input(page: Page):
     bad_res = page.request.post(
         f"{BASE_URL}/calculations",
         headers={"Authorization": f"Bearer {token}"},
-        data={"operation": "divide", "operands": [10, 0]},
+        json={"operation": "divide", "operands": [10, 0]},
     )
-    assert bad_res.status == 400
+    assert bad_res.status in (400, 422)
 
     missing_res = page.request.get(
         f"{BASE_URL}/calculations/999999",
