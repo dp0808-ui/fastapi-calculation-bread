@@ -19,18 +19,35 @@ class UserRead(BaseModel):
 
 
 class CalculationCreate(BaseModel):
-    a: float
-    b: float
-    type: CalculationType
-    user_id: int | None = None
+    operation: OperationType
+    operands: list[float] = Field(..., min_length=2)
+    user_id: Optional[int] = None
 
-    @model_validator(mode="after")
-    def validate_division(self) -> "CalculationCreate":
-        if self.type == CalculationType.DIVIDE and self.b == 0:
-            raise ValueError("Division by zero is not allowed.")
-        return self
+    @model_validator(mode="before")
+    @classmethod
+    def normalize_legacy_fields(cls, data):
+        if isinstance(data, dict):
+            data = dict(data)
+            if "operands" not in data and "a" in data and "b" in data:
+                data["operands"] = [data["a"], data["b"]]
+            if "operation" not in data and "type" in data:
+                raw_type = getattr(data["type"], "value", data["type"])
+                mapping = {
+                    "add": "add",
+                    "sub": "subtract",
+                    "subtract": "subtract",
+                    "multiply": "multiply",
+                    "divide": "divide",
+                }
+                data["operation"] = mapping.get(str(raw_type).lower(), raw_type)
+        return data
 
-
+    @field_validator("operands")
+    @classmethod
+    def validate_operands(cls, values: list[float]) -> list[float]:
+        if len(values) < 2:
+            raise ValueError("At least two operands are required.")
+        return values
 class CalculationRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
