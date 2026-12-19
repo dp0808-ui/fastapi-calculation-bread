@@ -1,3 +1,6 @@
+from typing import Literal, Optional
+OperationType = Literal["add", "subtract", "multiply", "divide"]
+
 from datetime import datetime
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
 from calculation_factory import CalculationType
@@ -90,10 +93,8 @@ class TokenResponse(BaseModel):
     message: str = "Authentication successful"
 
 
-from typing import Literal, Optional
 from pydantic import BaseModel, Field, field_validator
 
-OperationType = Literal["add", "subtract", "multiply", "divide"]
 
 
 class CalculationCreate(BaseModel):
