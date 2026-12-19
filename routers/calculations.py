@@ -73,8 +73,9 @@ def add_calculation(
     result = compute_result(payload.operation, payload.operands)
     calc = Calculation(
         user_id=current_user.id,
-        operation=payload.operation,
-        operands=payload.operands,
+        a=float(payload.operands[0]),
+        b=float(payload.operands[1]),
+        type=payload.operation,
         result=result,
     )
     db.add(calc)
@@ -100,12 +101,13 @@ def edit_calculation(
     current_user: User = Depends(get_current_user),
 ):
     calc = get_user_calculation_or_404(calc_id, db, current_user)
-    operation = payload.operation if payload.operation is not None else calc.operation
-    operands = payload.operands if payload.operands is not None else calc.operands
+    operation = payload.operation if payload.operation is not None else calc.type
+    operands = payload.operands if payload.operands is not None else [calc.a, calc.b]
     result = compute_result(operation, operands)
+    calc.type = operation
+    calc.a = float(operands[0])
+    calc.b = float(operands[1])
 
-    calc.operation = operation
-    calc.operands = operands
     calc.result = result
     db.commit()
     db.refresh(calc)

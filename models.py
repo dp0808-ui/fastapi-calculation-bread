@@ -36,3 +36,11 @@ class Calculation(Base):
     )
 
     user = relationship("User", back_populates="calculations")
+
+    @property
+    def operation(self) -> str:
+        return self.type
+
+    @property
+    def operands(self) -> list[float]:
+        return [float(self.a), float(self.b)]
