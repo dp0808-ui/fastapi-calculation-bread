@@ -1,4 +1,4 @@
-﻿import os
+import os
 import uuid
 from playwright.sync_api import Page, expect
 
@@ -15,9 +15,9 @@ def register_and_login(page: Page) -> str:
     with page.expect_response(
         lambda r: r.url.endswith("/register") and r.request.method == "POST"
     ) as reg_info:
-        with page.expect_navigation(url="**/login", wait_until="load"):
-            page.click('button[type="submit"]')
+        page.click('button[type="submit"]')
     assert reg_info.value.status in (200, 201), f"Register failed: {reg_info.value.status}"
+    page.wait_for_url("**/login", wait_until="load")
     page.fill('input[name="email"], #email', email)
     page.fill('input[name="password"], #password', password)
     page.click('button[type="submit"]')
@@ -57,8 +57,11 @@ def test_calculations_negative_unauthorized_and_invalid_input(page: Page):
     token = register_and_login(page)
     bad_res = page.request.post(
         f"{BASE_URL}/calculations",
-        headers={"Authorization": f"Bearer {token}"},
-        json={"operation": "divide", "operands": [10, 0]},
+        headers={
+            "Authorization": f"Bearer {token}",
+            "Content-Type": "application/json",
+        },
+        data='{"operation": "divide", "operands": [10, 0]}',
     )
     assert bad_res.status in (400, 422)
 
