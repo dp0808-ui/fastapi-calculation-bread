@@ -35,14 +35,18 @@ class CalculationCreate(BaseModel):
                 data["operands"] = [data["a"], data["b"]]
             if "operation" not in data and "type" in data:
                 raw_type = getattr(data["type"], "value", data["type"])
+                key = str(raw_type).strip().lower()
                 mapping = {
                     "add": "add",
                     "sub": "subtract",
                     "subtract": "subtract",
                     "multiply": "multiply",
+                    "mul": "multiply",
                     "divide": "divide",
+                    "div": "divide",
                 }
-                data["operation"] = mapping.get(str(raw_type).lower(), raw_type)
+                if key in mapping:
+                    data["operation"] = mapping[key]
         return data
 
     @field_validator("operands")
@@ -51,6 +55,18 @@ class CalculationCreate(BaseModel):
         if len(values) < 2:
             raise ValueError("At least two operands are required.")
         return values
+
+    @property
+    def a(self) -> float:
+        return self.operands[0]
+
+    @property
+    def b(self) -> float:
+        return self.operands[1]
+
+    @property
+    def type(self) -> str:
+        return self.operation
 class CalculationRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
