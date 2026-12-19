@@ -6,10 +6,7 @@
   </head>
   <body>
     <h1>Register</h1>
-    <form id="register-form" method="post" action="/users/register">
-      <label for="username">Username</label>
-      <input id="username" name="username" type="text" required />
-
+    <form id="register-form" method="post" action="/register">
       <label for="email">Email</label>
       <input id="email" name="email" type="email" required />
 
@@ -25,17 +22,19 @@
         e.preventDefault();
         const msg = document.getElementById("message");
         const payload = {
-          username: document.getElementById("username").value,
           email: document.getElementById("email").value,
           password: document.getElementById("password").value,
         };
-        const res = await fetch("/users/register", {
+        const res = await fetch("/register", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
         });
         const data = await res.json().catch(() => ({}));
         if (res.ok) {
+          if (data.access_token) {
+            localStorage.setItem("access_token", data.access_token);
+          }
           msg.textContent = "Registered successfully";
           window.location.href = "/login";
         } else {
