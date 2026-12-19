@@ -58,6 +58,13 @@ class CalculationCreate(BaseModel):
             raise ValueError("At least two operands are required.")
         return values
 
+
+    @model_validator(mode="after")
+    def validate_nonzero_divisor(self):
+        if self.operation == "divide" and any(operand == 0 for operand in self.operands[1:]):
+            raise ValueError("Cannot divide by zero.")
+        return self
+
     @property
     def a(self) -> float:
         return self.operands[0]
@@ -67,8 +74,14 @@ class CalculationCreate(BaseModel):
         return self.operands[1]
 
     @property
-    def type(self) -> str:
-        return self.operation
+    def type(self) -> CalculationType:
+        reverse_map = {
+            "add": CalculationType.ADD,
+            "subtract": CalculationType.SUBTRACT,
+            "multiply": CalculationType.MULTIPLY,
+            "divide": CalculationType.DIVIDE,
+        }
+        return reverse_map[self.operation]
 
 
 class CalculationUpdate(BaseModel):
