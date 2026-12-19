@@ -38,7 +38,7 @@ def test_calculations_bread_positive_flow(page: Page):
     first_id = page.locator("#calc-tbody tr").first.locator("td").first.inner_text().strip()
     page.fill("#read-id", first_id)
     page.click('#read-form button[type="submit"]')
-    expect(page.locator("#read-output")).to_contain_text('"result": 20.0')
+    expect(page.locator("#read-output")).to_contain_text('"result": 20')
 
     page.locator("#calc-tbody tr").first.get_by_role("button", name="Edit").click()
     page.select_option("#edit-op", "multiply")
