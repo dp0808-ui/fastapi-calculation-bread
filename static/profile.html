@@ -1,0 +1,97 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Profile & Password</title>
+</head>
+<body>
+  <h1>My Profile</h1>
+  <nav>
+    <a href="/calculations-ui">Calculations Workspace</a>
+    <button id="logout-btn" type="button">Logout</button>
+  </nav>
+
+  <p id="status-msg" role="status"></p>
+
+  <section>
+    <h2>Update Profile</h2>
+    <form id="profile-form">
+      <label>Username <input id="username" type="text" required minlength="3" /></label>
+      <label>Email <input id="email" type="email" required /></label>
+      <button type="submit">Save Profile</button>
+    </form>
+  </section>
+
+  <section>
+    <h2>Change Password</h2>
+    <form id="password-form">
+      <label>Current Password <input id="current-password" type="password" required /></label>
+      <label>New Password <input id="new-password" type="password" required minlength="8" /></label>
+      <label>Confirm New Password <input id="confirm-password" type="password" required minlength="8" /></label>
+      <button type="submit">Update Password</button>
+    </form>
+  </section>
+
+  <script>
+    const token = localStorage.getItem("access_token");
+    const statusEl = document.getElementById("status-msg");
+    if (!token) window.location.href = "/login";
+
+    const headers = {
+      "Content-Type": "application/json",
+      "Authorization": `Bearer ${token}`,
+    };
+
+    async function loadProfile() {
+      const res = await fetch("/profile", { headers });
+      if (res.status === 401) return (window.location.href = "/login");
+      const data = await res.json();
+      document.getElementById("username").value = data.username || "";
+      document.getElementById("email").value = data.email || "";
+    }
+
+    document.getElementById("profile-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const body = {
+        username: document.getElementById("username").value.trim(),
+        email: document.getElementById("email").value.trim(),
+      };
+      const res = await fetch("/profile", { method: "PATCH", headers, body: JSON.stringify(body) });
+      const data = await res.json();
+      statusEl.textContent = res.ok ? "Profile updated." : (data.detail || "Update failed.");
+    });
+
+    document.getElementById("password-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const current_password = document.getElementById("current-password").value;
+      const new_password = document.getElementById("new-password").value;
+      const confirm_password = document.getElementById("confirm-password").value;
+
+      if (new_password !== confirm_password) {
+        statusEl.textContent = "New passwords do not match.";
+        return;
+      }
+
+      const res = await fetch("/profile/password", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ current_password, new_password }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        localStorage.removeItem("access_token");
+        window.location.href = "/login";
+      } else {
+        statusEl.textContent = data.detail || "Password change failed.";
+      }
+    });
+
+    document.getElementById("logout-btn").addEventListener("click", () => {
+      localStorage.removeItem("access_token");
+      window.location.href = "/login";
+    });
+
+    loadProfile();
+  </script>
+</body>
+</html>

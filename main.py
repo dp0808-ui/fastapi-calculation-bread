@@ -1,4 +1,6 @@
-﻿from contextlib import asynccontextmanager
+﻿from fastapi.responses import FileResponse
+from routers.profile import router as profile_router
+from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException, Query
 
 from calculation_factory import CalculationFactory, CalculationType
@@ -63,3 +65,9 @@ def login_page():
 @app.get("/calculations-ui", include_in_schema=False)
 def calculations_page():
     return FileResponse(STATIC_DIR / "calculations.html")
+
+app.include_router(profile_router)
+
+@app.get("/profile-ui")
+def profile_ui():
+    return FileResponse("static/profile.html")
