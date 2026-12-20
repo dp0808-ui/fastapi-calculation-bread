@@ -1,15 +1,14 @@
 ﻿from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
+from auth import get_current_user, hash_password, verify_password
 from database import get_db
-from dependencies import get_current_user
 from models import User
 from schemas.profile import (
     PasswordChangeRequest,
     ProfileResponse,
     ProfileUpdateRequest,
 )
-from security import hash_password, verify_password
 from services.profile import change_user_password, update_user_profile
 
 router = APIRouter(prefix="/profile", tags=["profile"])
