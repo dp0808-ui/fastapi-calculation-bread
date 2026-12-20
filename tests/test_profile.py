@@ -31,7 +31,7 @@ class FakeDB:
 
 
 def test_change_password_rejects_wrong_current():
-    user = SimpleNamespace(id=1, hashed_password="hash_old")
+    user = SimpleNamespace(id=1, password_hash="hash_old")
     db = FakeDB()
     payload = PasswordChangeRequest(current_password="wrong", new_password="newpassword123")
 
@@ -47,7 +47,7 @@ def test_change_password_rejects_wrong_current():
 
 
 def test_change_password_rotates_hash():
-    user = SimpleNamespace(id=1, hashed_password="hash_old")
+    user = SimpleNamespace(id=1, password_hash="hash_old")
     db = FakeDB()
     payload = PasswordChangeRequest(current_password="old", new_password="newpassword123")
 
@@ -58,7 +58,7 @@ def test_change_password_rotates_hash():
         verify_password=lambda raw, hashed: raw == hashed.replace("hash_", ""),
         hash_password=lambda raw: f"hash_{raw}",
     )
-    assert user.hashed_password == "hash_newpassword123"
+    assert user.password_hash == "hash_newpassword123"
     assert db.committed is True
 
 
@@ -70,3 +70,4 @@ def test_update_profile_conflict():
     with pytest.raises(HTTPException) as exc:
         update_user_profile(db, user, payload)
     assert exc.value.status_code == 409
+
