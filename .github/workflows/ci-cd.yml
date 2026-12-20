@@ -43,8 +43,8 @@ jobs:
 
       - name: Run unit and integration tests
         run: |
-          if ls tests/test_*.py 2>/dev/null | grep -vE 'test_e2e(\.py|_auth\.py|_calculations\.py)$' >/dev/null; then
-            python -m pytest -v --ignore=tests/test_e2e.py --ignore=tests/test_e2e_auth.py --ignore=tests/test_e2e_calculations.py
+          if ls tests/test_*.py 2>/dev/null | grep -vE 'test_e2e(\\.py|_auth\\.py|_calculations\\.py|_profile\\.py)$' >/dev/null; then
+            python -m pytest -v --ignore=tests/test_e2e.py --ignore=tests/test_e2e_auth.py --ignore=tests/test_e2e_calculations.py --ignore=tests/test_e2e_profile.py
           else
             echo "No unit/integration test files found in tests/; skipping."
           fi
