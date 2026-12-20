@@ -28,10 +28,10 @@ def test_profile_password_change_and_relogin(page, base_url):
     old_password = "OldPass123!"
     new_password = "NewPass456!"
 
-    # 1. Register a fresh user with real JSON payload
+    # 1. Register a fresh user via Playwright APIRequestContext (uses data=, not json=)
     reg_resp = page.request.post(
         f"{target_base}/register",
-        json={"username": username, "email": email, "password": old_password},
+        data={"username": username, "email": email, "password": old_password},
     )
     assert reg_resp.status in (200, 201), f"/register failed ({reg_resp.status}): {reg_resp.text()}"
 
