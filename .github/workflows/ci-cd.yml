@@ -60,7 +60,7 @@ jobs:
             sleep 1
           done
           E2E_TARGETS=""
-          for f in tests/test_e2e_auth.py tests/test_e2e_calculations.py; do
+          for f in tests/test_e2e_auth.py tests/test_e2e_calculations.py tests/test_e2e_profile.py; do
             [ -f "$f" ] && E2E_TARGETS="$E2E_TARGETS $f"
           done
           python -m pytest -v $E2E_TARGETS
