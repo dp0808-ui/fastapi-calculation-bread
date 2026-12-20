@@ -3,6 +3,20 @@ import uuid
 import pytest
 
 
+def _login_ui(page, target_base: str, email: str, password: str, expect_ok: bool = True):
+    page.goto(f"{target_base}/login")
+    page.locator("#email").fill(email)
+    page.locator("#password").fill(password)
+    with page.expect_response(lambda r: r.url.endswith("/login") and r.request.method == "POST") as resp_info:
+        page.locator("#login-form button[type='submit'], button[type='submit']").first.click()
+    resp = resp_info.value
+    if expect_ok:
+        assert resp.ok, f"Login failed ({resp.status}): {resp.text()}"
+    else:
+        assert not resp.ok, f"Expected login failure for stale password, got {resp.status}"
+    return resp
+
+
 def test_profile_password_change_and_relogin(page, base_url):
     target_base = (base_url or os.getenv("APP_BASE_URL") or "").rstrip("/")
     if not target_base:
@@ -14,21 +28,15 @@ def test_profile_password_change_and_relogin(page, base_url):
     old_password = "OldPass123!"
     new_password = "NewPass456!"
 
-    # Register a fresh user for CI
-    resp = page.request.post(
+    # 1. Register a fresh user with real JSON payload
+    reg_resp = page.request.post(
         f"{target_base}/register",
-        data={"username": username, "email": email, "password": old_password},
-        headers={"Content-Type": "application/json"},
+        json={"username": username, "email": email, "password": old_password},
     )
-    assert resp.status in (200, 201, 400, 409), f"Unexpected /register status: {resp.status} {resp.text()}"
+    assert reg_resp.status in (200, 201), f"/register failed ({reg_resp.status}): {reg_resp.text()}"
 
-    # 1. Login via UI (#login-form)
-    page.goto(f"{target_base}/login")
-    page.locator("#email").fill(email)
-    page.locator("#password").fill(old_password)
-    page.locator("#login-form button[type='submit'], button[type='submit']").first.click()
-
-    # 2. Open /profile-ui and verify access_token is stored
+    # 2. Login via UI and wait for token storage
+    _login_ui(page, target_base, email, old_password, expect_ok=True)
     page.goto(f"{target_base}/profile-ui")
     page.wait_for_function("() => Boolean(localStorage.getItem('access_token'))", timeout=10000)
 
@@ -36,34 +44,28 @@ def test_profile_password_change_and_relogin(page, base_url):
     page.locator("#current-password").fill("WrongPassword999!")
     page.locator("#new-password").fill(new_password)
     page.locator("#confirm-password").fill(new_password)
-    page.locator("#password-form button[type='submit']").click()
-    page.wait_for_timeout(500)
+    with page.expect_response(lambda r: "/profile/password" in r.url and r.request.method == "POST") as bad_pw:
+        page.locator("#password-form button[type='submit']").click()
+    assert not bad_pw.value.ok, f"Expected wrong current password to fail, got {bad_pw.value.status}"
 
     # 4. Positive case: rotate password via #password-form
     page.locator("#current-password").fill(old_password)
     page.locator("#new-password").fill(new_password)
     page.locator("#confirm-password").fill(new_password)
-    page.locator("#password-form button[type='submit']").click()
-    page.wait_for_timeout(800)
+    with page.expect_response(lambda r: "/profile/password" in r.url and r.request.method == "POST") as good_pw:
+        page.locator("#password-form button[type='submit']").click()
+    assert good_pw.value.ok, f"Password change failed ({good_pw.value.status}): {good_pw.value.text()}"
 
-    # 5. Logout and confirm old password no longer logs in
+    # 5. Logout and confirm old password is rejected
     if page.locator("#logout-btn").count() > 0:
         page.locator("#logout-btn").click()
     else:
         page.evaluate("() => localStorage.removeItem('access_token')")
 
-    page.goto(f"{target_base}/login")
-    page.locator("#email").fill(email)
-    page.locator("#password").fill(old_password)
-    page.locator("#login-form button[type='submit'], button[type='submit']").first.click()
-    page.wait_for_timeout(500)
+    _login_ui(page, target_base, email, old_password, expect_ok=False)
 
-    # 6. Re-login with new password and confirm /profile-ui loads with token
-    page.goto(f"{target_base}/login")
-    page.locator("#email").fill(email)
-    page.locator("#password").fill(new_password)
-    page.locator("#login-form button[type='submit'], button[type='submit']").first.click()
-
+    # 6. Re-login with new password and confirm /profile-ui loads
+    _login_ui(page, target_base, email, new_password, expect_ok=True)
     page.goto(f"{target_base}/profile-ui")
     page.wait_for_function("() => Boolean(localStorage.getItem('access_token'))", timeout=10000)
     assert page.locator("body").inner_text().strip() != ""
