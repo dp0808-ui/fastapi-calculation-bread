@@ -1,4 +1,22 @@
-﻿from fastapi import APIRouter, Depends, statcurrent_user
+﻿from fastapi import APIRouter, Depends, status
+from sqlalchemy.orm import Session
+
+from auth import get_current_user, hash_password, verify_password
+from database import get_db
+from models import User
+from schemas.profile import (
+    PasswordChangeRequest,
+    ProfileResponse,
+    ProfileUpdateRequest,
+)
+from services.profile import change_user_password, update_user_profile
+
+router = APIRouter(prefix="/profile", tags=["profile"])
+
+
+@router.get("", response_model=ProfileResponse)
+def read_profile(current_user: User = Depends(get_current_user)):
+    return current_user
 
 
 @router.patch("", response_model=ProfileResponse)
