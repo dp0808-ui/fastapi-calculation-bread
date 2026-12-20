@@ -54,19 +54,20 @@ def change_user_password(
     *,
     commit: bool = True,
 ) -> None:
-    if not verify_password(payload.current_password, user.hashed_password):
+    if not verify_password(payload.current_password, user.password_hash):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Current password is incorrect.",
         )
 
-    if verify_password(payload.new_password, user.hashed_password):
+    if verify_password(payload.new_password, user.password_hash):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="New password must be different from the current password.",
         )
 
-    user.hashed_password = hash_password(payload.new_password)
+    user.password_hash = hash_password(payload.new_password)
     db.add(user)
     if commit:
         db.commit()
+
