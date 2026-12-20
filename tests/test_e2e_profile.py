@@ -13,11 +13,13 @@ def test_profile_password_change_and_relogin(page, base_url):
     username = f"daniela_{unique}"
     password = "OldPass123!"
 
-    # Create a fresh user for CI so login doesn't depend on pre-seeded DB rows
-    page.request.post(
+    # Playwright's APIRequestContext.post() takes `data=`, not `json=`
+    resp = page.request.post(
         f"{target_base}/register",
-        json={"username": username, "email": email, "password": password},
+        data={"username": username, "email": email, "password": password},
+        headers={"Content-Type": "application/json"},
     )
+    assert resp.status in (200, 201, 400, 409), f"Unexpected /register status: {resp.status} {resp.text()}"
 
     page.goto(f"{target_base}/login")
     page.locator("#email, input[name='email'], input[type='email']").first.fill(email)
